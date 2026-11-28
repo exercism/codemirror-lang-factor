@@ -1,0 +1,58 @@
+# Numbers, strings and booleans
+
+1 -2 3.5 1/2 0xff 1e10 "a \"quoted\" string" t f 2dup 1+
+
+==>
+
+Program(Number,Number,Number,Number,Number,Number,String,Boolean,Boolean,Word,Word)
+
+# Characters and escaped words
+
+CHAR: a CHAR: [ CHAR: " CHAR: \s \ + POSTPONE: if
+
+==>
+
+Program(Character("CHAR:",RawWord),Character("CHAR:",RawWord),Character("CHAR:",RawWord),Character("CHAR:",RawWord),Escaped("\\",RawWord),Escaped("POSTPONE:",RawWord))
+
+# Arrays, vectors and hashtables
+
+{ 1 2 } V{ } H{ { "a" 1 } } HS{ } qw{ a b c } T{ point { x 1 } }
+
+==>
+
+Program(Array("{",Number,Number,"}"),Array(BraceWord,"}"),Array(BraceWord,Array("{",String,Number,"}"),"}"),Array(BraceWord,"}"),WordList("qw{",Word,Word,Word,"}"),Array(BraceWord,Word,Array("{",Word,Number,"}"),"}"))
+
+# Regexp and raw strings
+
+R/ \d+ \w/i [[ raw "text" ]] [=[ more ]] text ]=]
+
+==>
+
+Program(Regexp,RawString,RawString)
+
+# Comments
+
+! a comment
+set! ! another one
+"! not a comment"
+
+==>
+
+Program(LineComment,Word,LineComment,String)
+
+# Literal computed when parsed
+
+$[ 2 3 + ]
+
+==>
+
+Program(Literal("$[",Number,Number,Operator,"]"))
+
+# Pair rocket
+
+H{ { "a" => 1 } }
+
+==>
+
+Program(Array(BraceWord,Array("{",String,"=>",Number,"}"),"}"))
+

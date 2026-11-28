@@ -11,22 +11,19 @@
             import { EditorView, basicSetup } from "codemirror";
             import { factor } from "./src/index.ts";
 
-            const doc = `
-      # Booleans
+            const doc = `USING: kernel math sequences ;
+IN: playground
 
-      true
-      false
+TUPLE: point x y ;
 
-      # Integers
+! Adds up the squares of the numbers.
+: sum-of-squares ( seq -- n )
+    [ sq ] map-sum ;
 
-      5
-      1000
-
-      # Floating-point numbers
-
-      3.2
-      1.134123
-      `
+:: describe ( n -- str )
+    n even? [ "even" ] [ "odd" ] if :> kind
+    kind "The number is " prepend ;
+`
 
             new EditorView({
               doc: doc,

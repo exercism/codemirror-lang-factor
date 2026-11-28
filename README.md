@@ -2,8 +2,15 @@
 
 ![NPM Version](https://img.shields.io/npm/v/@exercism/codemirror-lang-factor)
 
-This repo contains the grammar for the Factor language.
-The repo comes with a tiny grammar that shows some basic grammar that you can tweak for your purposes.
+This package gives the [CodeMirror 6](https://codemirror.net/) editor support for [Factor](https://factorcode.org/).
+Exercism uses it in the editor for the Factor track.
+
+It has:
+
+- a [Lezer](https://lezer.codemirror.net/) grammar for Factor source files.
+- highlighting for parsing words, definitions, words, stack effects, locals, vocabularies, strings, characters, numbers, booleans and comments.
+- indentation for definitions, quotations and arrays, and folding for the same.
+- completion for parsing words, snippets, the words of Factor's common vocabularies (with their stack effects), vocabulary names after `USING:`, and the words and locals defined in the file.
 
 ⚠️ To ensure that the package can be integrated on the Exercism website, don't change the packages' versions:
 
@@ -19,58 +26,69 @@ The repo comes with a tiny grammar that shows some basic grammar that you can tw
 - Yarn: `yarn add @exercism/codemirror-lang-factor`
 - Bun: `bun add @exercism/codemirror-lang-factor`
 
-## Prerequisites
+## Usage
 
-- [Bun](https://bun.sh/)
+```js
+import { EditorView, basicSetup } from "codemirror";
+import { factor } from "@exercism/codemirror-lang-factor";
 
-## Resources
-
-- [CodeMirror](https://codemirror.net/docs/)
-- [Lezer](https://lezer.codemirror.net/docs/guide/)
-  - [Writing a Grammar](https://lezer.codemirror.net/docs/guide/#writing-a-grammar)
-  - [Examples](https://lezer.codemirror.net/examples/)
-  - [Existing grammar files](https://github.com/search?q=org%3Alezer-parser+path%3A%2F.grammar%24%2F&type=code)
-
-## Structure
-
-The repo's source files are defined in [TypeScript](https://www.typescriptlang.org/).
-
-The repo is structured as follows:
-
-```text
-.
-├── src
-│   ├── index.ts (the main plugin)
-│   ├── syntax.grammar (the Lezer grammar)
-│   └── syntax.grammar.d.ts (the grammar typings)
-├── test
-│   ├── cases (test cases)
-│   │   └ *.txt (test case)
-│   └── grammar.test.ts (test file)
-├── index.html (dev server file)
-├── rollup.config.js (bundling config)
-├── tsconfig.json (typescript confif)
-└── vite.config.js (vite dev server config)
+new EditorView({
+  doc: ": square ( n -- n^2 ) dup * ;",
+  extensions: [basicSetup, factor()],
+  parent: document.querySelector("#editor"),
+});
 ```
 
-## Setup
+The package also exports `factorLanguage`, the two completion sources (`builtinCompletionSource` and `localCompletionSource`), and the lists they use (`vocabularyWords`, `vocabularyNames`, `definitionWords` and `bodyWords`).
 
-Run `bun install` to install all dependencies.
+## How the grammar works
+
+Factor splits its source at whitespace, and every piece is a word.
+The tokenizer in `src/tokens.ts` reads one piece at a time and sorts it:
+
+- a piece that reads as a number, such as `42`, `-1/2` or `0xff`, is a `Number`. `2dup` and `1+` are words.
+- a piece that ends with `:`, such as `USING:` or `quot:`, is a `ColonWord`.
+- a piece that ends with `{`, such as `H{` or `V{`, opens an array.
+- `R/ ... /` is a regular expression, and `[[ ... ]]` is a raw string.
+- the piece after `CHAR:`, `\` or `POSTPONE:` is read as it is, so `CHAR: [` doesn't open a quotation.
+- every other piece is a `Word`.
+
+The grammar then picks out the parsing words by their text.
+Each definition form has its own node, such as `WordDefinition` for `:`, `LocalsDefinition` for `::`, `TupleDefinition` for `TUPLE:` and `MethodDefinition` for `M:`.
+In those forms, the tree marks the new name with `DefName`, `TypeName` or `SlotName`, and stack effects with `StackEffect`.
+Locals are marked with `LocalName`, in `[| a b | ... ]` and after `:>`.
+
+A word that isn't a parsing word is a `Word`, so a file with an unknown parsing word still parses.
+Parsing words that take their own syntax, such as `FUNCTION:` or `EBNF:`, can give a tree that doesn't match their meaning.
+
+## Completion
+
+`localCompletionSource` offers the words defined at the top level of the file.
+A tuple, error or other class also gives its predicate (such as `point?`), and each slot gives its accessors (`x>>`, `>>x` and `change-x`).
+It offers locals where they are in scope: the inputs of a `::` or `M::` definition in its body, the names of a `[| ... |` quotation inside it, and names bound with `:>` after the binding in the same quotation.
+
+`builtinCompletionSource` offers:
+
+- the words of Factor's common vocabularies, such as `kernel`, `sequences`, `math`, `assocs` and `combinators`, with each word's stack effect.
+- parsing words such as `:>`, `[|`, `H{` and `CHAR:`. Definition words, such as `TUPLE:` and `M:`, are offered at the top level only.
+- snippets for a word definition, a `::` definition, a `USING:` and `IN:` header, a tuple, a generic word and a method, and for `if` with two quotations, `when`, `cond`, `case`, `each`, `map`, `reduce` and others.
+- vocabulary names after `USING:`, `USE:`, `IN:` and the like.
+
+Nothing is offered in strings, comments, stack effects, or where a new name is being typed.
+
+`src/vocabulary.ts` is generated by `scripts/vocabulary.py` from a checkout of [Factor's sources](https://github.com/factor/factor).
+It holds only the names, stack effects and vocabularies of the public words.
 
 ## Developing
 
-To help with development, run `bun run dev`.
-This will start a [Vite](https://vite.dev/) dev server (usually at http://localhost:5173/) that renders the `index.html` file.
-The `#editor` element gets populated with some sample source code of your choosing and then it will get transformed by the grammar defined in `src/syntax.grammar`.
-Any changes to the grammar will auto-refresh the dev server's rendered contents.
+Run `bun install` to install the dependencies, and `bun run dev` to start a [Vite](https://vite.dev/) dev server with an editor at http://localhost:5173/.
 
 ## Testing
 
-The `test/cases` directory contains the tests files.
-Run `bun test` to run these tests.
-
-Note: test (case) files should be relatively small and focus on a single aspect of a grammar.
+Run `bun run test`.
+It builds the package first, because the tests use the built parser with its external tokenizer.
+The grammar tests are in `test/cases`, and the completion and editor tests are in `test/*.test.ts`.
 
 ## Publishing
 
-Run `bun publish` to publish the plugin to NPM.
+Run `bun publish` to publish the package to npm.

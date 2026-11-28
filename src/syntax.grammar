@@ -132,7 +132,7 @@ Body { term* }
 
 term {
   Word |
-  Operator |
+  operator |
   Number |
   String |
   Boolean |
@@ -180,35 +180,33 @@ LocalBinding { kw<":>"> (LocalName | kw<"("> LocalName* kw<")">) }
 
 // Names
 
-DefName { Word | Operator | Boolean }
+DefName { Word | operator | Boolean }
 
 TypeName { Word }
 
 ClassName { Word | Boolean }
 
-GenericName { Word | Operator }
+GenericName { Word | operator }
 
 SlotName { Word }
 
 LocalName { Word }
 
-EffectName { Word | Operator | Boolean }
+EffectName { Word | operator | Boolean }
 
 EffectLabel { ColonWord }
 
 VocabName { Word }
 
-wordRef { Word | Operator | Boolean }
+wordRef { Word | operator | Boolean }
 
 lbrace { @specialize[@name="{"]<BraceWord, "{"> }
 
-lt { @specialize[@name=Operator]<Word, "<"> }
+lt { op<"<"> }
 
-Operator {
-  @specialize<Word, "+"> | @specialize<Word, "-"> | @specialize<Word, "*"> | @specialize<Word, "/"> |
-  @specialize<Word, "/i"> | @specialize<Word, "/f"> | @specialize<Word, "^"> | @specialize<Word, "="> |
-  @specialize<Word, ">"> | @specialize<Word, "<="> | @specialize<Word, ">="> | lt
-}
+operator { op<"+"> | op<"-"> | op<"*"> | op<"/"> | op<"/i"> | op<"/f"> | op<"^"> | op<"="> | op<">"> | op<"<="> | op<">="> | lt }
+
+op<term> { @specialize[@name=Operator]<Word, term> }
 
 Boolean { @specialize<Word, "t"> | @specialize<Word, "f"> }
 

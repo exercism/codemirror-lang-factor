@@ -1,0 +1,44 @@
+# Word definition with a stack effect
+
+: square ( n -- n^2 ) dup * ;
+
+==>
+
+Program(WordDefinition(":",DefName(Word),StackEffect("(",EffectName(Word),"--",EffectName(Word),")"),Body(Word,Operator),";"))
+
+# Definition with a modifier
+
+: twice ( quot -- ) dup [ call ] dip call ; inline
+
+==>
+
+Program(WordDefinition(":",DefName(Word),StackEffect("(",EffectName(Word),"--",")"),Body(Word,Quotation("[",Word,"]"),Word,Word),";"),Modifier(inline))
+
+# Locals definition with typed inputs
+
+:: apply ( seq: sequence quot: ( elt -- ? ) -- n )
+    seq quot filter length ;
+
+==>
+
+Program(LocalsDefinition("::",DefName(Word),StackEffect("(",TypedEffect(EffectLabel(ColonWord),Word),TypedEffect(EffectLabel(ColonWord),StackEffect("(",EffectName(Word),"--",EffectName(Word),")")),"--",EffectName(Word),")"),Body(Word,Word,Word,Word),";"))
+
+# Generic word and methods
+
+GENERIC: area ( shape -- n )
+M: circle area radius>> sq pi * ;
+M:: square area ( s -- n ) s side>> sq ;
+
+==>
+
+Program(GenericDeclaration("GENERIC:",DefName(Word),StackEffect("(",EffectName(Word),"--",EffectName(Word),")")),MethodDefinition("M:",ClassName(Word),GenericName(Word),Body(Word,Word,Word,Operator),";"),LocalsMethodDefinition("M::",ClassName(Word),GenericName(Word),StackEffect("(",EffectName(Word),"--",EffectName(Word),")"),Body(Word,Word,Word),";"))
+
+# Memoized word and alias
+
+MEMO: fib ( n -- m ) dup 2 < [ [ 1 - fib ] [ 2 - fib ] bi + ] unless ;
+ALIAS: fibonacci fib
+
+==>
+
+Program(WordDefinition("MEMO:",DefName(Word),StackEffect("(",EffectName(Word),"--",EffectName(Word),")"),Body(Word,Number,Operator,Quotation("[",Quotation("[",Number,Operator,Word,"]"),Quotation("[",Number,Operator,Word,"]"),Word,Operator,"]"),Word),";"),AliasDefinition("ALIAS:",DefName(Word),Word))
+

@@ -1,0 +1,29 @@
+# Header
+
+USING: kernel math sequences ;
+IN: my-vocab
+
+==>
+
+Program(UsingDeclaration("USING:",VocabName(Word),VocabName(Word),VocabName(Word),";"),VocabDeclaration("IN:",VocabName(Word)))
+
+# Partial imports
+
+FROM: sets => members union ;
+QUALIFIED: math
+USE: io
+
+==>
+
+Program(FromDeclaration("FROM:",VocabName(Word),"=>",Word,Word,";"),VocabDeclaration("QUALIFIED:",VocabName(Word)),VocabDeclaration("USE:",VocabName(Word)))
+
+# Private words
+
+<PRIVATE
+: helper ( -- ) ;
+PRIVATE>
+
+==>
+
+Program(PrivateMarker("<PRIVATE"),WordDefinition(":",DefName(Word),StackEffect("(","--",")"),Body,";"),PrivateMarker("PRIVATE>"))
+

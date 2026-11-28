@@ -1,0 +1,48 @@
+# Quotations and combinators
+
+[ 1 + ] map [ even? ] filter
+
+==>
+
+Program(Quotation("[",Number,Operator,"]"),Word,Quotation("[",Word,"]"),Word)
+
+# Fried quotation
+
+'[ _ + @ ] call
+
+==>
+
+Program(Fry("'[",FryPlaceholder,Operator,FryPlaceholder,"]"),Word)
+
+# Lambda and local bindings
+
+[| a b | a b + :> sum sum ]
+
+==>
+
+Program(Lambda("[|",LocalName(Word),LocalName(Word),"|",Word,Word,Operator,LocalBinding(":>",LocalName(Word)),Word,"]"))
+
+# Several locals at once
+
+1 2 :> ( x y )
+
+==>
+
+Program(Number,Number,LocalBinding(":>","(",LocalName(Word),LocalName(Word),")"))
+
+# Call with a stack effect
+
+quot call( x -- y )
+
+==>
+
+Program(Word,EffectCall("call(",EffectName(Word),"--",EffectName(Word),")"))
+
+# Let block
+
+[let 1 :> a a ]
+
+==>
+
+Program(Let("[let",Number,LocalBinding(":>",LocalName(Word)),Word,"]"))
+

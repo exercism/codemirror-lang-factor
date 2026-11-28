@@ -1,0 +1,31 @@
+# Tuple with a superclass and slot specs
+
+TUPLE: point < shape x { y integer initial: 0 } ;
+
+==>
+
+Program(TupleDefinition("TUPLE:",TypeName(Word),Operator,ClassName(Word),SlotName(Word),SlotSpec("{",SlotName(Word),Word,ColonWord,Number,"}"),";"))
+
+# Error, constant and symbols
+
+ERROR: invalid-input value ;
+CONSTANT: limit 100
+SYMBOL: counter
+SYMBOLS: north east south west ;
+
+==>
+
+Program(ErrorDefinition("ERROR:",TypeName(Word),SlotName(Word),";"),ConstantDefinition("CONSTANT:",DefName(Word),Number),SymbolDeclaration("SYMBOL:",DefName(Word)),SymbolsDeclaration("SYMBOLS:",DefName(Word),DefName(Word),DefName(Word),DefName(Word),";"))
+
+# Classes and constructors
+
+SINGLETON: empty
+UNION: shape circle square ;
+PREDICATE: positive < integer 0 > ;
+INSTANCE: point shape
+C: <point> point
+
+==>
+
+Program(ClassDeclaration("SINGLETON:",TypeName(Word)),UnionDefinition("UNION:",TypeName(Word),ClassName(Word),ClassName(Word),";"),PredicateDefinition("PREDICATE:",TypeName(Word),Operator,ClassName(Word),Body(Number,Operator),";"),InstanceDeclaration("INSTANCE:",ClassName(Word),ClassName(Word)),ConstructorDefinition("C:",DefName(Word),ClassName(Word)))
+
