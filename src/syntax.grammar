@@ -1,30 +1,234 @@
-@top Program { expression* }
+// A Lezer grammar for Factor.
+//
+// Factor splits its source at whitespace, and every piece is a word. The
+// tokenizer reads each piece as a `Word`, and the grammar picks out the
+// parsing words (such as `USING:`, `TUPLE:` and `[|`) by their text with
+// `@specialize`. A word that ends with `:` is a `ColonWord`, and a word that
+// ends with `{` (such as `H{`) opens an array.
 
-@skip { LineComment | whitespace }
+@top Program { topItem* }
 
-expression {
-  literal
+topItem {
+  WordDefinition |
+  LocalsDefinition |
+  MethodDefinition |
+  LocalsMethodDefinition |
+  SyntaxDefinition |
+  GenericDeclaration |
+  TupleDefinition |
+  ErrorDefinition |
+  ConstantDefinition |
+  SymbolDeclaration |
+  SymbolsDeclaration |
+  ClassDeclaration |
+  UnionDefinition |
+  PredicateDefinition |
+  InstanceDeclaration |
+  AliasDefinition |
+  ConstructorDefinition |
+  InitializedSymbol |
+  UsingDeclaration |
+  VocabDeclaration |
+  QualifiedWith |
+  FromDeclaration |
+  RenameDeclaration |
+  MainDeclaration |
+  PrivateMarker |
+  Modifier |
+  term
 }
 
-literal {
-  BooleanLiteral |
-  IntegerLiteral |  
-  FloatingPointLiteral
+// Definitions
+
+WordDefinition {
+  (ckw<":"> | ckw<"MACRO:"> | ckw<"MEMO:"> | ckw<"IDENTITY-MEMO:"> | ckw<"TYPED:">)
+  DefName StackEffect Body kw<";">
 }
+
+// In `::` definitions, the inputs of the stack effect are local names.
+LocalsDefinition {
+  (ckw<"::"> | ckw<"MACRO::"> | ckw<"MEMO::"> | ckw<"IDENTITY-MEMO::"> | ckw<"TYPED::">)
+  DefName StackEffect Body kw<";">
+}
+
+MethodDefinition { ckw<"M:"> ClassName GenericName Body kw<";"> }
+
+LocalsMethodDefinition { ckw<"M::"> ClassName GenericName StackEffect Body kw<";"> }
+
+SyntaxDefinition { ckw<"SYNTAX:"> DefName Body kw<";"> }
+
+GenericDeclaration {
+  (ckw<"GENERIC:"> | ckw<"MATH:">) DefName StackEffect |
+  ckw<"GENERIC#:"> DefName Number StackEffect |
+  ckw<"HOOK:"> DefName wordRef StackEffect
+}
+
+TupleDefinition { ckw<"TUPLE:"> TypeName superclass? slot* kw<";"> }
+
+ErrorDefinition { ckw<"ERROR:"> TypeName superclass? slot* kw<";"> }
+
+superclass { lt ClassName }
+
+slot { SlotName | SlotSpec }
+
+SlotSpec { lbrace SlotName term* kw<"}"> }
+
+ConstantDefinition { ckw<"CONSTANT:"> DefName term }
+
+SymbolDeclaration { (ckw<"SYMBOL:"> | ckw<"DEFER:"> | ckw<"SLOT:">) DefName }
+
+SymbolsDeclaration { ckw<"SYMBOLS:"> DefName* kw<";"> }
+
+ClassDeclaration {
+  (ckw<"SINGLETON:"> | ckw<"MIXIN:">) TypeName |
+  ckw<"SINGLETONS:"> TypeName* kw<";">
+}
+
+UnionDefinition { (ckw<"UNION:"> | ckw<"INTERSECTION:">) TypeName ClassName* kw<";"> }
+
+PredicateDefinition { ckw<"PREDICATE:"> TypeName lt ClassName Body kw<";"> }
+
+InstanceDeclaration { ckw<"INSTANCE:"> ClassName ClassName }
+
+AliasDefinition { ckw<"ALIAS:"> DefName wordRef }
+
+ConstructorDefinition { ckw<"C:"> DefName ClassName }
+
+InitializedSymbol { ckw<"INITIALIZED-SYMBOL:"> DefName term }
+
+MainDeclaration { ckw<"MAIN:"> wordRef }
+
+// Vocabularies
+
+UsingDeclaration { ckw<"USING:"> VocabName* kw<";"> }
+
+VocabDeclaration {
+  (ckw<"IN:"> | ckw<"USE:"> | ckw<"UNUSE:"> | ckw<"QUALIFIED:">) VocabName
+}
+
+QualifiedWith { ckw<"QUALIFIED-WITH:"> VocabName Word }
+
+FromDeclaration { (ckw<"FROM:"> | ckw<"EXCLUDE:">) VocabName kw<"=>"> wordRef* kw<";"> }
+
+RenameDeclaration { ckw<"RENAME:"> wordRef VocabName kw<"=>"> DefName }
+
+PrivateMarker { kw<"<PRIVATE"> | kw<"PRIVATE>"> }
+
+Modifier { kw<"inline"> | kw<"recursive"> | kw<"foldable"> | kw<"flushable"> | kw<"deprecated"> }
+
+// Stack effects, such as `( seq quot: ( elt -- ? ) -- n )`
+
+StackEffect { kw<"("> effectItem* kw<"--"> effectItem* kw<")"> }
+
+effectItem { EffectName | TypedEffect | EffectArray }
+
+TypedEffect { EffectLabel (Word | Boolean | StackEffect) }
+
+EffectArray { lbrace effectItem* kw<"}"> }
+
+// Bodies
+
+Body { term* }
+
+term {
+  Word |
+  Operator |
+  Number |
+  String |
+  Boolean |
+  FryPlaceholder |
+  ColonWord |
+  Quotation |
+  Fry |
+  Lambda |
+  Let |
+  Array |
+  WordList |
+  Character |
+  Escaped |
+  EffectCall |
+  LocalBinding |
+  kw<"=>"> |
+  Literal |
+  Regexp |
+  RawString
+}
+
+Quotation { kw<"["> term* kw<"]"> }
+
+// `$[ 2 3 + ]` runs its code when the file is parsed.
+Literal { kw<"$["> term* kw<"]"> }
+
+Fry { kw<"'["> term* kw<"]"> }
+
+Lambda { kw<"[|"> LocalName* kw<"|"> term* kw<"]"> }
+
+Let { kw<"[let"> term* kw<"]"> }
+
+Array { (BraceWord | lbrace) term* kw<"}"> }
+
+// `qw{ a b c }` is an array of strings, written as words.
+WordList { @specialize[@name="qw{"]<BraceWord, "qw{"> Word* kw<"}"> }
+
+Character { ckw<"CHAR:"> RawWord }
+
+Escaped { (kw<"\\"> | ckw<"POSTPONE:">) RawWord }
+
+EffectCall { (kw<"call("> | kw<"execute(">) effectItem* kw<"--"> effectItem* kw<")"> }
+
+LocalBinding { kw<":>"> (LocalName | kw<"("> LocalName* kw<")">) }
+
+// Names
+
+DefName { Word | Operator | Boolean }
+
+TypeName { Word }
+
+ClassName { Word | Boolean }
+
+GenericName { Word | Operator }
+
+SlotName { Word }
+
+LocalName { Word }
+
+EffectName { Word | Operator | Boolean }
+
+EffectLabel { ColonWord }
+
+VocabName { Word }
+
+wordRef { Word | Operator | Boolean }
+
+lbrace { @specialize[@name="{"]<BraceWord, "{"> }
+
+lt { @specialize[@name=Operator]<Word, "<"> }
+
+Operator {
+  @specialize<Word, "+"> | @specialize<Word, "-"> | @specialize<Word, "*"> | @specialize<Word, "/"> |
+  @specialize<Word, "/i"> | @specialize<Word, "/f"> | @specialize<Word, "^"> | @specialize<Word, "="> |
+  @specialize<Word, ">"> | @specialize<Word, "<="> | @specialize<Word, ">="> | lt
+}
+
+Boolean { @specialize<Word, "t"> | @specialize<Word, "f"> }
+
+FryPlaceholder { @specialize<Word, "_"> | @specialize<Word, "@"> }
+
+kw<term> { @specialize[@name={term}]<Word, term> }
+
+ckw<term> { @specialize[@name={term}]<ColonWord, term> }
+
+@skip { space | LineComment }
+
+@external tokens words from "./tokens" { Word, Number, ColonWord, BraceWord, Regexp, RawString, RawWord }
 
 @tokens {
-  whitespace { @whitespace+ }  
-  digit { @digit }
+  space { $[ \t\n\r\u{b}\u{c}]+ }
 
-  IntegerLiteral { digit+ }
+  // `!` starts a comment when it stands on its own, so `set!` is a word.
+  LineComment { ("!" | "#!") ($[ \t] ![\n]*)? }
 
-  FloatingPointLiteral { digit+ "." digit+ }
-
-  BooleanLiteral { "true" | "false" }
-
-  @precedence { FloatingPointLiteral, IntegerLiteral }
-
-  LineComment { "//" ![\n]* }
+  String { '"' (!["\\] | "\\" _)* '"' }
 }
 
 @detectDelim
