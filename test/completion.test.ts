@@ -165,6 +165,8 @@ describe("vocabulary words", () => {
     expect(names).toContain("sequences");
     expect(names).not.toContain("dup");
     expect(builtins("USE: s‸")).toContain("sequences");
+    expect(builtins("USING: kernel ma‸")).toContain("math");
+    expect(builtins("USING: kernel\n    ma‸\n\n: f ( -- ) ;")).toContain("math");
     expect(complete(localCompletionSource, ": a ( -- ) ;\nUSING: a‸ ;")).toBeNull();
   });
 
